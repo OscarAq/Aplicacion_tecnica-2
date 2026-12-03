@@ -72,8 +72,8 @@ oculte.
 
 **Control de Versiones**
 - Endpoint: `.../ConsultarParametrosFramework/VPStoreAppControl`
-- Devuelve un **XML** con la versión actual (ej. `<string>100</string>`).
-- Se compara con la versión local (`AppRepository.VERSION_LOCAL = 1`).
+- Devuelve un **JSON string** con la versión actual (ej. `"100"`).
+- Se compara con `versionCode` del APK (actualmente `100`).
 - Mensajes generados (en `AppRepository.verificarVersion()`):
   - local **inferior** → "Debe actualizar la aplicación".
   - local **superior** → "Su versión es superior a la publicada".
