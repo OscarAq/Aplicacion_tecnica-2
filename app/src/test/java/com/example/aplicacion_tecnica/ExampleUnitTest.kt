@@ -11,8 +11,9 @@ import org.junit.Assert.*
  */
 class ExampleUnitTest {
     @Test
-    fun parsesPlainTextVersionResponse() {
+    fun parsesVersionResponses() {
         assertEquals(100, com.example.aplicacion_tecnica.data.remote.parsearVersion("100"))
+        assertEquals(100, com.example.aplicacion_tecnica.data.remote.parsearVersion("\"100\""))
         assertEquals(100, com.example.aplicacion_tecnica.data.remote.parsearVersion("\n 100 \n"))
     }
 

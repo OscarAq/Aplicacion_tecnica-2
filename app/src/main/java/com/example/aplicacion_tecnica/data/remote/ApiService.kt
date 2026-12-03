@@ -129,7 +129,10 @@ class ApiService {
 }
 
 internal fun parsearVersion(cuerpo: String): Int {
-    val contenido = cuerpo.trim()
+    var contenido = cuerpo.trim().removePrefix("\uFEFF").trim()
+    if (contenido.length >= 2 && contenido.startsWith('"') && contenido.endsWith('"')) {
+        contenido = contenido.substring(1, contenido.lastIndex)
+    }
     contenido.toIntOrNull()?.takeIf { it > 0 }?.let { return it }
 
     val parser = XmlPullParserFactory.newInstance().newPullParser()
