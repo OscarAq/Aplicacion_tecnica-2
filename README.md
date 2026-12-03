@@ -11,9 +11,10 @@ errores con `try/catch` y validación de los códigos de respuesta HTTP.
 ## 1. Cómo ejecutar
 
 1. Abrir el proyecto en **Android Studio**.
-2. Esperar la sincronización de Gradle (descarga dependencias).
-3. Conectar un emulador o dispositivo con Android 7.0 (API 24) o superior.
-4. Pulsar **Run ▶**.
+2. Crear `api.credentials.properties` en la raíz del proyecto y definir, como `CLAVE=valor`, las claves indicadas en el PDF: `API_TEST_USER`, `API_TEST_IDENTIFICATION`, `API_TEST_ENCODED_USER` y `API_TEST_ENCODED_PASSWORD`. El archivo está excluido de Git y no debe publicarse.
+3. Esperar la sincronización de Gradle (descarga dependencias).
+4. Conectar un emulador o dispositivo con Android 7.0 (API 24) o superior.
+5. Pulsar **Run ▶**.
 
 El APK de depuración ya generado está en:
 `app/build/outputs/apk/debug/app-debug.apk`

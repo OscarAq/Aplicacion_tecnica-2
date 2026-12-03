@@ -1,7 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val apiCredentialProperties = Properties().apply {
+    val file = rootProject.file("api.credentials.properties")
+    if (file.isFile) file.inputStream().use(::load)
+}
+
+fun requiredApiCredential(key: String): String =
+    apiCredentialProperties.getProperty(key)?.takeIf(String::isNotBlank)
+        ?: throw GradleException("Missing '$key' in api.credentials.properties. See README for setup.")
+
+fun buildConfigString(value: String): String =
+    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
 android {
     namespace = "com.example.aplicacion_tecnica"
@@ -15,6 +29,11 @@ android {
         targetSdk = 37
         versionCode = 100
         versionName = "1.0"
+
+        buildConfigField("String", "API_TEST_USER", buildConfigString(requiredApiCredential("API_TEST_USER")))
+        buildConfigField("String", "API_TEST_IDENTIFICATION", buildConfigString(requiredApiCredential("API_TEST_IDENTIFICATION")))
+        buildConfigField("String", "API_TEST_ENCODED_USER", buildConfigString(requiredApiCredential("API_TEST_ENCODED_USER")))
+        buildConfigField("String", "API_TEST_ENCODED_PASSWORD", buildConfigString(requiredApiCredential("API_TEST_ENCODED_PASSWORD")))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

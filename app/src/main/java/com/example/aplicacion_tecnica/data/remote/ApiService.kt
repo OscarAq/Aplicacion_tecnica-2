@@ -1,5 +1,6 @@
 package com.example.aplicacion_tecnica.data.remote
 
+import com.example.aplicacion_tecnica.BuildConfig
 import com.example.aplicacion_tecnica.data.model.Localidad
 import com.example.aplicacion_tecnica.data.model.TablaEsquema
 import com.example.aplicacion_tecnica.data.model.Usuario
@@ -25,10 +26,10 @@ class ApiService {
     }
 
     private val headersSeguridad = mapOf(
-        "Usuario" to "[REDACTED]",
-        "Identificacion" to "[REDACTED]",
+        "Usuario" to BuildConfig.API_TEST_USER,
+        "Identificacion" to BuildConfig.API_TEST_IDENTIFICATION,
         "Accept" to "text/json",
-        "IdUsuario" to "[REDACTED]",
+        "IdUsuario" to BuildConfig.API_TEST_USER,
         "IdCentroServicio" to "1295",
         "NombreCentroServicio" to "PTO/BOGOTA/CUND/COL/OF PRINCIPAL - CRA 30 # 7-45",
         "IdAplicativoOrigen" to "9",
@@ -42,15 +43,20 @@ class ApiService {
     }
 
     fun autenticar(): Usuario {
-        // Credenciales de prueba y formato del body definidos por el contrato de la API.
-        val body = """{"Mac":"","NomAplicacion":"Controller APP","Password":"[REDACTED]\n","Path":"","Usuario":"[REDACTED]\n"}"""
+        val body = JSONObject().apply {
+            put("Mac", "")
+            put("NomAplicacion", "Controller APP")
+            put("Password", BuildConfig.API_TEST_ENCODED_PASSWORD + "\n")
+            put("Path", "")
+            put("Usuario", BuildConfig.API_TEST_ENCODED_USER + "\n")
+        }.toString()
         val respuesta = ClienteHttp.post(URL_LOGIN, headersSeguridad, body)
         if (respuesta.codigo != 200) {
             throw IllegalStateException("Error de autenticación. Código HTTP: ${respuesta.codigo}")
         }
         val json = JSONObject(respuesta.cuerpo)
         return Usuario(
-            usuario = json.optString("Usuario").sinNulos().ifBlank { "[REDACTED]" },
+            usuario = json.optString("Usuario").sinNulos().ifBlank { BuildConfig.API_TEST_USER },
             identificacion = json.optString("Identificacion").sinNulos(),
             nombre = json.optString("Nombre").sinNulos()
         )
