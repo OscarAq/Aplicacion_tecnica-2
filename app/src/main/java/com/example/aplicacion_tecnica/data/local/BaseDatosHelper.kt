@@ -20,19 +20,12 @@ class BaseDatosHelper(context: Context) :
     SQLiteOpenHelper(context, NOMBRE_BD, null, VERSION_BD) {
 
     companion object {
-        /** Nombre del archivo de base de datos SQLite. */
         private const val NOMBRE_BD = "aplicacion_tecnica.db"
-
-        /** Versión del esquema de la base de datos local. */
         private const val VERSION_BD = 1
-
-        // --- Tabla de usuario autenticado ---
         const val TABLA_USUARIO = "usuario"
         const val COL_USUARIO = "usuario"
         const val COL_IDENTIFICACION = "identificacion"
         const val COL_NOMBRE = "nombre"
-
-        // --- Tabla del esquema (tablas que devuelve la API) ---
         const val TABLA_ESQUEMA = "tabla_esquema"
         const val COL_NOMBRE_TABLA = "nombre_tabla"
         const val COL_PK = "pk"
@@ -63,9 +56,6 @@ class BaseDatosHelper(context: Context) :
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS $TABLA_USUARIO")
-        db.execSQL("DROP TABLE IF EXISTS $TABLA_ESQUEMA")
-        onCreate(db)
-    }
+    /** Mantiene los datos existentes al subir la versión local de la BD. */
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 }

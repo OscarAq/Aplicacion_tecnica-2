@@ -9,17 +9,10 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.StringReader
 
-/**
- * Servicio que conoce los endpoints de la prueba técnica y sabe cómo
- * interpretar sus respuestas (unas en JSON y otras en XML).
- *
- * Usa [ClienteHttp] para la parte de red. Aquí vive el "contrato" con
- * cada API Rest: URL, headers y cómo transformar la respuesta en modelos.
- */
+/** Adapta los contratos HTTP de la prueba a los modelos de la aplicación. */
 class ApiService {
 
     companion object {
-        /** URL base del servidor de pruebas. */
         private const val BASE = "https://apitesting.interrapidisimo.co"
         const val URL_VERSION =
             "$BASE/apicontrollerpruebas/api/ParametrosFramework/ConsultarParametrosFramework/VPStoreAppControl"
@@ -31,7 +24,7 @@ class ApiService {
             "$BASE/apicontrollerpruebas/api/ParametrosFramework/ObtenerLocalidadesRecogidas"
     }
 
-    private val headersSeguridad: Map<String, String> = mapOf(
+    private val headersSeguridad = mapOf(
         "Usuario" to "[REDACTED]",
         "Identificacion" to "[REDACTED]",
         "Accept" to "text/json",
@@ -44,60 +37,58 @@ class ApiService {
 
     fun consultarVersionRemota(): Int {
         val respuesta = ClienteHttp.get(URL_VERSION)
-        if (respuesta.codigo != 200) {
-            throw RuntimeException("La API de versión respondió con código ${respuesta.codigo}")
+        exigirExito(respuesta, "consultar la versión")
+        val parser = XmlPullParserFactory.newInstance().newPullParser()
+        parser.setInput(StringReader(respuesta.cuerpo))
+        var version: Int? = null
+        var evento = parser.eventType
+        while (evento != XmlPullParser.END_DOCUMENT) {
+            if (evento == XmlPullParser.TEXT) parser.text.trim().toIntOrNull()?.let { version = it }
+            evento = parser.next()
         }
-        val numero = respuesta.cuerpo.filter { it.isDigit() }
-        return numero.toIntOrNull() ?: throw RuntimeException("No se pudo leer la versión remota")
+        return version?.takeIf { it > 0 }
+            ?: throw IllegalStateException("La respuesta de versión no contiene un número válido")
     }
 
     fun autenticar(): Usuario {
+        // Credenciales de prueba y formato del body definidos por el contrato de la API.
         val body = """{"Mac":"","NomAplicacion":"Controller APP","Password":"[REDACTED]\n","Path":"","Usuario":"[REDACTED]\n"}"""
         val respuesta = ClienteHttp.post(URL_LOGIN, headersSeguridad, body)
-        if (respuesta.codigo != 200) {
-            throw RuntimeException("Error de autenticación. Código HTTP: ${respuesta.codigo}")
-        }
+        exigirExito(respuesta, "autenticar al usuario")
         val json = JSONObject(respuesta.cuerpo)
-        return Usuario(
-            usuario = json.optString("Usuario", "").ifBlank { "[REDACTED]" },
-            identificacion = json.optString("Identificacion", "").sinNulos(),
-            nombre = json.optString("Nombre", "").sinNulos()
-        )
+        val usuario = json.optString("Usuario").sinNulos()
+        val identificacion = json.optString("Identificacion").sinNulos()
+        val nombre = json.optString("Nombre").sinNulos()
+        if (usuario.isBlank() || identificacion.isBlank() || nombre.isBlank()) {
+            throw IllegalStateException("La respuesta de autenticación no contiene los datos requeridos del usuario")
+        }
+        return Usuario(usuario, identificacion, nombre)
     }
 
     fun obtenerEsquema(): List<TablaEsquema> {
         val respuesta = ClienteHttp.get(URL_ESQUEMA, headersSeguridad)
-        if (respuesta.codigo != 200) {
-            throw RuntimeException("Error al obtener el esquema. Código HTTP: ${respuesta.codigo}")
-        }
+        exigirExito(respuesta, "obtener el esquema")
         val arreglo = JSONArray(respuesta.cuerpo)
-        val tablas = mutableListOf<TablaEsquema>()
-        for (i in 0 until arreglo.length()) {
-            val obj = arreglo.getJSONObject(i)
-            tablas.add(
-                TablaEsquema(
-                    nombreTabla = obj.optString("NombreTabla", ""),
-                    pk = obj.optString("Pk", ""),
-                    numeroCampos = obj.optInt("NumeroCampos", 0),
-                    queryCreacion = obj.optString("QueryCreacion", "")
-                )
+        return List(arreglo.length()) { index ->
+            val obj = arreglo.getJSONObject(index)
+            TablaEsquema(
+                nombreTabla = obj.optString("NombreTabla").sinNulos(),
+                pk = obj.optString("Pk").sinNulos(),
+                numeroCampos = obj.optInt("NumeroCampos", 0),
+                queryCreacion = obj.optString("QueryCreacion").sinNulos()
             )
         }
-        return tablas
     }
 
     fun obtenerLocalidades(): List<Localidad> {
         val respuesta = ClienteHttp.get(URL_LOCALIDADES, headersSeguridad)
-        if (respuesta.codigo != 200) {
-            throw RuntimeException("Error al obtener localidades. Código HTTP: ${respuesta.codigo}")
-        }
+        exigirExito(respuesta, "obtener localidades")
         return parsearLocalidadesXml(respuesta.cuerpo)
     }
 
     private fun parsearLocalidadesXml(xml: String): List<Localidad> {
         val lista = mutableListOf<Localidad>()
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
+        val parser = XmlPullParserFactory.newInstance().newPullParser()
         parser.setInput(StringReader(xml))
         var abreviacion = ""
         var nombreCompleto = ""
@@ -105,19 +96,21 @@ class ApiService {
         var evento = parser.eventType
         while (evento != XmlPullParser.END_DOCUMENT) {
             when (evento) {
-                XmlPullParser.START_TAG -> etiquetaActual = parser.name
-                XmlPullParser.TEXT -> {
-                    val texto = parser.text?.trim() ?: ""
+                XmlPullParser.START_TAG -> etiquetaActual = parser.name.substringAfter(':')
+                XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
+                    val texto = parser.text?.trim().orEmpty()
                     if (texto.isNotEmpty()) {
                         when (etiquetaActual) {
-                            "AbreviacionCiudad" -> abreviacion = texto
-                            "NombreCompleto" -> nombreCompleto = texto
+                            "AbreviacionCiudad" -> abreviacion += texto
+                            "NombreCompleto" -> nombreCompleto += texto
                         }
                     }
                 }
                 XmlPullParser.END_TAG -> {
-                    if (parser.name == "PALocalidadDC") {
-                        lista.add(Localidad(abreviacion, nombreCompleto))
+                    if (parser.name.substringAfter(':') == "PALocalidadDC" &&
+                        (abreviacion.isNotBlank() || nombreCompleto.isNotBlank())
+                    ) {
+                        lista += Localidad(abreviacion.trim(), nombreCompleto.trim())
                         abreviacion = ""
                         nombreCompleto = ""
                     }
@@ -129,5 +122,17 @@ class ApiService {
         return lista
     }
 
-    private fun String.sinNulos(): String = if (this.equals("null", ignoreCase = true)) "" else this
+    private fun exigirExito(respuesta: ClienteHttp.RespuestaHttp, operacion: String) {
+        if (respuesta.codigo !in 200..299) {
+            val detalle = respuesta.cuerpo.trim().take(240)
+            throw IllegalStateException(
+                buildString {
+                    append("No se pudo ").append(operacion).append(" (HTTP ").append(respuesta.codigo).append(')')
+                    if (detalle.isNotBlank()) append(": ").append(detalle)
+                }
+            )
+        }
+    }
+
+    private fun String.sinNulos(): String = if (equals("null", ignoreCase = true)) "" else this
 }

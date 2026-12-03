@@ -32,6 +32,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
@@ -45,11 +46,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    // Navegación entre las 3 pantallas (Home, Tablas, Localidades)
     implementation(libs.androidx.navigation.compose)
-    // ViewModel para separar la lógica de la UI (capa de presentación)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    // Corrutinas para ejecutar las llamadas de red fuera del hilo principal
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
