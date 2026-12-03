@@ -38,16 +38,7 @@ class ApiService {
     fun consultarVersionRemota(): Int {
         val respuesta = ClienteHttp.get(URL_VERSION)
         exigirExito(respuesta, "consultar la versión")
-        val parser = XmlPullParserFactory.newInstance().newPullParser()
-        parser.setInput(StringReader(respuesta.cuerpo))
-        var version: Int? = null
-        var evento = parser.eventType
-        while (evento != XmlPullParser.END_DOCUMENT) {
-            if (evento == XmlPullParser.TEXT) parser.text.trim().toIntOrNull()?.let { version = it }
-            evento = parser.next()
-        }
-        return version?.takeIf { it > 0 }
-            ?: throw IllegalStateException("La respuesta de versión no contiene un número válido")
+        return parsearVersion(respuesta.cuerpo)
     }
 
     fun autenticar(): Usuario {
@@ -135,4 +126,21 @@ class ApiService {
     }
 
     private fun String.sinNulos(): String = if (equals("null", ignoreCase = true)) "" else this
+}
+
+internal fun parsearVersion(cuerpo: String): Int {
+    val contenido = cuerpo.trim()
+    contenido.toIntOrNull()?.takeIf { it > 0 }?.let { return it }
+
+    val parser = XmlPullParserFactory.newInstance().newPullParser()
+    parser.setInput(StringReader(contenido))
+    var version: Int? = null
+    var evento = parser.eventType
+    while (evento != XmlPullParser.END_DOCUMENT) {
+        if (evento == XmlPullParser.TEXT) {
+            parser.text.trim().toIntOrNull()?.takeIf { it > 0 }?.let { version = it }
+        }
+        evento = parser.next()
+    }
+    return version ?: throw IllegalStateException("La respuesta de versión no contiene un número válido")
 }
