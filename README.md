@@ -106,7 +106,7 @@ oculte.
 2. **Tablas**: exhibe la información de las tablas obtenidas y guardadas en el
    punto 2 (nombre, PK, número de campos).
 3. **Localidades**: consume `.../ParametrosFramework/ObtenerLocalidadesRecogidas`
-   (XML) y exhibe **AbreviacionCiudad** y **NombreCompleto** de cada registro.
+   (JSON array) y exhibe **AbreviacionCiudad** y **NombreCompleto** de cada registro.
 
 > Se añade una pantalla previa de **Login** porque los datos del usuario solo
 > existen después de autenticarse; es el flujo natural del requisito de seguridad.
@@ -130,9 +130,8 @@ oculte.
 
 ## 5. Detalles técnicos relevantes
 
-- Las APIs responden en **formatos distintos**: la versión y las localidades en
-  **XML** (parseado con `XmlPullParser`); el login y el esquema en **JSON**
-  (parseado con `org.json`). El código contempla ambos.
+- Las APIs responden en **JSON**: la versión como string (`"100"`) y login,
+  esquema y localidades como objetos/arreglos. La versión también admite XML.
 - El esquema y las localidades exigen los **headers de seguridad**; sin ellos la
   API responde `401`. Por eso `ApiService` los reutiliza en esas llamadas.
 - Versiones del entorno: Kotlin 2.2, Jetpack Compose (Material 3),

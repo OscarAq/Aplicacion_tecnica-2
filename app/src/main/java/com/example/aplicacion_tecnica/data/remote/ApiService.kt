@@ -45,15 +45,15 @@ class ApiService {
         // Credenciales de prueba y formato del body definidos por el contrato de la API.
         val body = """{"Mac":"","NomAplicacion":"Controller APP","Password":"[REDACTED]\n","Path":"","Usuario":"[REDACTED]\n"}"""
         val respuesta = ClienteHttp.post(URL_LOGIN, headersSeguridad, body)
-        exigirExito(respuesta, "autenticar al usuario")
-        val json = JSONObject(respuesta.cuerpo)
-        val usuario = json.optString("Usuario").sinNulos()
-        val identificacion = json.optString("Identificacion").sinNulos()
-        val nombre = json.optString("Nombre").sinNulos()
-        if (usuario.isBlank() || identificacion.isBlank() || nombre.isBlank()) {
-            throw IllegalStateException("La respuesta de autenticación no contiene los datos requeridos del usuario")
+        if (respuesta.codigo != 200) {
+            throw IllegalStateException("Error de autenticación. Código HTTP: ${respuesta.codigo}")
         }
-        return Usuario(usuario, identificacion, nombre)
+        val json = JSONObject(respuesta.cuerpo)
+        return Usuario(
+            usuario = json.optString("Usuario").sinNulos().ifBlank { "[REDACTED]" },
+            identificacion = json.optString("Identificacion").sinNulos(),
+            nombre = json.optString("Nombre").sinNulos()
+        )
     }
 
     fun obtenerEsquema(): List<TablaEsquema> {
@@ -74,43 +74,14 @@ class ApiService {
     fun obtenerLocalidades(): List<Localidad> {
         val respuesta = ClienteHttp.get(URL_LOCALIDADES, headersSeguridad)
         exigirExito(respuesta, "obtener localidades")
-        return parsearLocalidadesXml(respuesta.cuerpo)
-    }
-
-    private fun parsearLocalidadesXml(xml: String): List<Localidad> {
-        val lista = mutableListOf<Localidad>()
-        val parser = XmlPullParserFactory.newInstance().newPullParser()
-        parser.setInput(StringReader(xml))
-        var abreviacion = ""
-        var nombreCompleto = ""
-        var etiquetaActual = ""
-        var evento = parser.eventType
-        while (evento != XmlPullParser.END_DOCUMENT) {
-            when (evento) {
-                XmlPullParser.START_TAG -> etiquetaActual = parser.name.substringAfter(':')
-                XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
-                    val texto = parser.text?.trim().orEmpty()
-                    if (texto.isNotEmpty()) {
-                        when (etiquetaActual) {
-                            "AbreviacionCiudad" -> abreviacion += texto
-                            "NombreCompleto" -> nombreCompleto += texto
-                        }
-                    }
-                }
-                XmlPullParser.END_TAG -> {
-                    if (parser.name.substringAfter(':') == "PALocalidadDC" &&
-                        (abreviacion.isNotBlank() || nombreCompleto.isNotBlank())
-                    ) {
-                        lista += Localidad(abreviacion.trim(), nombreCompleto.trim())
-                        abreviacion = ""
-                        nombreCompleto = ""
-                    }
-                    etiquetaActual = ""
-                }
-            }
-            evento = parser.next()
+        val arreglo = JSONArray(respuesta.cuerpo)
+        return List(arreglo.length()) { index ->
+            val localidad = arreglo.getJSONObject(index)
+            Localidad(
+                abreviacionCiudad = localidad.optString("AbreviacionCiudad").sinNulos(),
+                nombreCompleto = localidad.optString("NombreCompleto").sinNulos()
+            )
         }
-        return lista
     }
 
     private fun exigirExito(respuesta: ClienteHttp.RespuestaHttp, operacion: String) {
