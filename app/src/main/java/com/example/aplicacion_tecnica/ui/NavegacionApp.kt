@@ -43,7 +43,13 @@ fun NavegacionApp() {
                 HomeScreen(
                     vm = vm,
                     irATablas = { navController.navigate(Rutas.TABLAS) { launchSingleTop = true } },
-                    irALocalidades = { navController.navigate(Rutas.LOCALIDADES) { launchSingleTop = true } }
+                    irALocalidades = { navController.navigate(Rutas.LOCALIDADES) { launchSingleTop = true } },
+                    alCerrarSesion = {
+                        navController.navigate(Rutas.LOGIN) {
+                            popUpTo(Rutas.HOME) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
             composable(Rutas.TABLAS) {

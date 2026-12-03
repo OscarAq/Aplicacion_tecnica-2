@@ -23,9 +23,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.aplicacion_tecnica.ui.AppViewModel
 
 @Composable
-fun HomeScreen(vm: AppViewModel, irATablas: () -> Unit, irALocalidades: () -> Unit) {
+fun HomeScreen(
+    vm: AppViewModel,
+    irATablas: () -> Unit,
+    irALocalidades: () -> Unit,
+    alCerrarSesion: () -> Unit
+) {
     val usuario by vm.usuario.collectAsStateWithLifecycle()
+    val sesionCerrada by vm.sesionCerrada.collectAsStateWithLifecycle()
+    val cerrandoSesion by vm.cerrandoSesion.collectAsStateWithLifecycle()
+    val errorCerrarSesion by vm.errorCerrarSesion.collectAsStateWithLifecycle()
+
     LaunchedEffect(Unit) { if (usuario == null) vm.cargarUsuarioLocal() }
+    LaunchedEffect(sesionCerrada) { if (sesionCerrada) alCerrarSesion() }
+
     Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text("Panel principal", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
@@ -48,6 +59,18 @@ fun HomeScreen(vm: AppViewModel, irATablas: () -> Unit, irALocalidades: () -> Un
         Button(onClick = irATablas, modifier = Modifier.fillMaxWidth()) { Text("Consultar tablas") }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = irALocalidades, modifier = Modifier.fillMaxWidth()) { Text("Consultar localidades") }
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = vm::cerrarSesion,
+            enabled = !cerrandoSesion,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (cerrandoSesion) "Cerrando sesión…" else "Cerrar sesión")
+        }
+        if (errorCerrarSesion.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(errorCerrarSesion, color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 

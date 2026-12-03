@@ -90,7 +90,7 @@ fun LoginScreen(vm: AppViewModel, alAutenticar: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            "La autenticación requiere conexión a Internet.",
+            "Se usarán las credenciales de prueba del ejercicio. Requiere conexión a Internet.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

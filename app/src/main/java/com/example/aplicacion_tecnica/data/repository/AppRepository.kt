@@ -53,6 +53,15 @@ class AppRepository(context: Context) {
         usuarioDao.obtener()
     }
 
+    suspend fun cerrarSesion(): Resultado<Unit> = withContext(Dispatchers.IO) {
+        try {
+            usuarioDao.eliminar()
+            Resultado.Exito(Unit)
+        } catch (e: Exception) {
+            Resultado.Error("No se pudo cerrar la sesión: ${e.message ?: "error de almacenamiento"}")
+        }
+    }
+
     suspend fun sincronizarEsquema(): Resultado<List<TablaEsquema>> = withContext(Dispatchers.IO) {
         try {
             val tablas = api.obtenerEsquema()

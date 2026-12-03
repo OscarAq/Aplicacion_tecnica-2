@@ -23,6 +23,15 @@ class UsuarioDao(private val helper: BaseDatosHelper) {
         }
     }
 
+    fun eliminar() {
+        val db = helper.writableDatabase
+        try {
+            db.delete(BaseDatosHelper.TABLA_USUARIO, null, null)
+        } finally {
+            db.close()
+        }
+    }
+
     fun obtener(): Usuario? {
         val db = helper.readableDatabase
         return db.query(BaseDatosHelper.TABLA_USUARIO, null, null, null, null, null, null).use { cursor ->

@@ -30,6 +30,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val mensajeLogin: StateFlow<String> = _mensajeLogin
     private val _sesionIniciada = MutableStateFlow(false)
     val sesionIniciada: StateFlow<Boolean> = _sesionIniciada
+    private val _sesionCerrada = MutableStateFlow(false)
+    val sesionCerrada: StateFlow<Boolean> = _sesionCerrada
+    private val _cerrandoSesion = MutableStateFlow(false)
+    val cerrandoSesion: StateFlow<Boolean> = _cerrandoSesion
+    private val _errorCerrarSesion = MutableStateFlow("")
+    val errorCerrarSesion: StateFlow<String> = _errorCerrarSesion
 
     private val _cargandoTablas = MutableStateFlow(false)
     val cargandoTablas: StateFlow<Boolean> = _cargandoTablas
@@ -70,6 +76,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun iniciarSesion() {
         if (_cargandoLogin.value) return
         viewModelScope.launch {
+            _sesionCerrada.value = false
             _cargandoLogin.value = true
             _mensajeLogin.value = ""
             try {
@@ -82,6 +89,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } finally {
                 _cargandoLogin.value = false
+            }
+        }
+    }
+
+    fun cerrarSesion() {
+        if (_cerrandoSesion.value) return
+        viewModelScope.launch {
+            _cerrandoSesion.value = true
+            _errorCerrarSesion.value = ""
+            try {
+                when (val resultado = repo.cerrarSesion()) {
+                    is Resultado.Exito -> {
+                        _usuario.value = null
+                        _sesionIniciada.value = false
+                        _mensajeLogin.value = ""
+                        _sesionCerrada.value = true
+                    }
+                    is Resultado.Error -> _errorCerrarSesion.value = resultado.mensaje
+                }
+            } finally {
+                _cerrandoSesion.value = false
             }
         }
     }
