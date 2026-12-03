@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,38 +27,72 @@ import com.example.aplicacion_tecnica.ui.AppViewModel
 @Composable
 fun LoginScreen(vm: AppViewModel, alAutenticar: () -> Unit) {
     val mensajeVersion by vm.mensajeVersion.collectAsStateWithLifecycle()
+    val versionActualizada by vm.versionActualizada.collectAsStateWithLifecycle()
+    val verificandoVersion by vm.verificandoVersion.collectAsStateWithLifecycle()
     val mensajeLogin by vm.mensajeLogin.collectAsStateWithLifecycle()
-    val cargando by vm.cargando.collectAsStateWithLifecycle()
+    val cargandoLogin by vm.cargandoLogin.collectAsStateWithLifecycle()
     val sesionIniciada by vm.sesionIniciada.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { vm.verificarVersion() }
     LaunchedEffect(sesionIniciada) { if (sesionIniciada) alAutenticar() }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Prueba Técnica", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("INTER RAPIDÍSIMO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
-        Text("Ingeniería de Software II", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(24.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Control de Versiones", fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Text(mensajeVersion)
+        Text("Bienvenido", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Inicia sesión para consultar el esquema de datos y las localidades disponibles.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(28.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Estado de la aplicación", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    mensajeVersion,
+                    color = if (versionActualizada == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (verificandoVersion) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                } else {
+                    OutlinedButton(onClick = vm::verificarVersion, modifier = Modifier.align(Alignment.End)) {
+                        Text("Verificar de nuevo")
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = { vm.iniciarSesion() }, enabled = !cargando, modifier = Modifier.fillMaxWidth()) {
-            Text(if (cargando) "Autenticando..." else "Iniciar sesión")
+
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = vm::iniciarSesion,
+            enabled = !cargandoLogin,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (cargandoLogin) "Conectando…" else "Iniciar sesión")
         }
-        Spacer(Modifier.height(16.dp))
-        if (cargando) CircularProgressIndicator()
-        if (mensajeLogin.isNotBlank()) {
+        if (cargandoLogin) {
             Spacer(Modifier.height(16.dp))
-            Text(mensajeLogin, color = MaterialTheme.colorScheme.error)
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
         }
+        if (mensajeLogin.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(mensajeLogin, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "La autenticación requiere conexión a Internet.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

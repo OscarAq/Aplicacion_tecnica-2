@@ -12,76 +12,118 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+/** Estado y acciones compartidos por las pantallas. */
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = AppRepository(application)
-    private val _cargando = MutableStateFlow(false)
-    val cargando: StateFlow<Boolean> = _cargando
+
+    private val _verificandoVersion = MutableStateFlow(false)
+    val verificandoVersion: StateFlow<Boolean> = _verificandoVersion
     private val _mensajeVersion = MutableStateFlow("Verificando versión...")
     val mensajeVersion: StateFlow<String> = _mensajeVersion
+    private val _versionActualizada = MutableStateFlow<Boolean?>(null)
+    val versionActualizada: StateFlow<Boolean?> = _versionActualizada
+
+    private val _cargandoLogin = MutableStateFlow(false)
+    val cargandoLogin: StateFlow<Boolean> = _cargandoLogin
     private val _mensajeLogin = MutableStateFlow("")
     val mensajeLogin: StateFlow<String> = _mensajeLogin
     private val _sesionIniciada = MutableStateFlow(false)
     val sesionIniciada: StateFlow<Boolean> = _sesionIniciada
-    private val _usuario = MutableStateFlow<Usuario?>(null)
-    val usuario: StateFlow<Usuario?> = _usuario
+
+    private val _cargandoTablas = MutableStateFlow(false)
+    val cargandoTablas: StateFlow<Boolean> = _cargandoTablas
+    private val _errorTablas = MutableStateFlow("")
+    val errorTablas: StateFlow<String> = _errorTablas
     private val _tablas = MutableStateFlow<List<TablaEsquema>>(emptyList())
     val tablas: StateFlow<List<TablaEsquema>> = _tablas
+
+    private val _cargandoLocalidades = MutableStateFlow(false)
+    val cargandoLocalidades: StateFlow<Boolean> = _cargandoLocalidades
+    private val _errorLocalidades = MutableStateFlow("")
+    val errorLocalidades: StateFlow<String> = _errorLocalidades
     private val _localidades = MutableStateFlow<List<Localidad>>(emptyList())
     val localidades: StateFlow<List<Localidad>> = _localidades
-    private val _mensajeError = MutableStateFlow("")
-    val mensajeError: StateFlow<String> = _mensajeError
+
+    private val _usuario = MutableStateFlow<Usuario?>(null)
+    val usuario: StateFlow<Usuario?> = _usuario
 
     fun verificarVersion() {
+        if (_verificandoVersion.value) return
         viewModelScope.launch {
-            when (val r = repo.verificarVersion()) {
-                is Resultado.Exito -> _mensajeVersion.value = r.dato.mensaje
-                is Resultado.Error -> _mensajeVersion.value = r.mensaje
+            _verificandoVersion.value = true
+            _versionActualizada.value = null
+            try {
+                when (val resultado = repo.verificarVersion()) {
+                    is Resultado.Exito -> {
+                        _mensajeVersion.value = resultado.dato.mensaje
+                        _versionActualizada.value = resultado.dato.versionLocal == resultado.dato.versionRemota
+                    }
+                    is Resultado.Error -> _mensajeVersion.value = resultado.mensaje
+                }
+            } finally {
+                _verificandoVersion.value = false
             }
         }
     }
 
     fun iniciarSesion() {
+        if (_cargandoLogin.value) return
         viewModelScope.launch {
-            _cargando.value = true
+            _cargandoLogin.value = true
             _mensajeLogin.value = ""
-            when (val r = repo.iniciarSesion()) {
-                is Resultado.Exito -> {
-                    _usuario.value = r.dato
-                    _sesionIniciada.value = true
-                    _mensajeLogin.value = "Autenticación exitosa."
+            try {
+                when (val resultado = repo.iniciarSesion()) {
+                    is Resultado.Exito -> {
+                        _usuario.value = resultado.dato
+                        _sesionIniciada.value = true
+                    }
+                    is Resultado.Error -> _mensajeLogin.value = resultado.mensaje
                 }
-                is Resultado.Error -> _mensajeLogin.value = r.mensaje
+            } finally {
+                _cargandoLogin.value = false
             }
-            _cargando.value = false
         }
     }
 
     fun cargarUsuarioLocal() {
-        _usuario.value = repo.obtenerUsuarioLocal()
+        viewModelScope.launch { _usuario.value = repo.obtenerUsuarioLocal() }
     }
 
-    fun cargarTablas() {
+    fun cargarTablas() = cargarTablas(forzarSincronizacion = false)
+
+    fun sincronizarEsquema() = cargarTablas(forzarSincronizacion = true)
+
+    private fun cargarTablas(forzarSincronizacion: Boolean) {
+        if (_cargandoTablas.value) return
         viewModelScope.launch {
-            _cargando.value = true
-            _mensajeError.value = ""
-            when (val r = repo.obtenerTablas()) {
-                is Resultado.Exito -> _tablas.value = r.dato
-                is Resultado.Error -> _mensajeError.value = r.mensaje
+            _cargandoTablas.value = true
+            _errorTablas.value = ""
+            try {
+                val resultado = if (forzarSincronizacion) repo.sincronizarEsquema() else repo.obtenerTablas()
+                when (resultado) {
+                    is Resultado.Exito -> _tablas.value = resultado.dato
+                    is Resultado.Error -> _errorTablas.value = resultado.mensaje
+                }
+            } finally {
+                _cargandoTablas.value = false
             }
-            _cargando.value = false
         }
     }
 
     fun cargarLocalidades() {
+        if (_cargandoLocalidades.value) return
         viewModelScope.launch {
-            _cargando.value = true
-            _mensajeError.value = ""
-            when (val r = repo.obtenerLocalidades()) {
-                is Resultado.Exito -> _localidades.value = r.dato
-                is Resultado.Error -> _mensajeError.value = r.mensaje
+            _cargandoLocalidades.value = true
+            _errorLocalidades.value = ""
+            try {
+                when (val resultado = repo.obtenerLocalidades()) {
+                    is Resultado.Exito -> _localidades.value = resultado.dato
+                    is Resultado.Error -> _errorLocalidades.value = resultado.mensaje
+                }
+            } finally {
+                _cargandoLocalidades.value = false
             }
-            _cargando.value = false
         }
     }
 }

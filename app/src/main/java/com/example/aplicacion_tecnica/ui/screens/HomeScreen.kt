@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,24 +26,35 @@ import com.example.aplicacion_tecnica.ui.AppViewModel
 fun HomeScreen(vm: AppViewModel, irATablas: () -> Unit, irALocalidades: () -> Unit) {
     val usuario by vm.usuario.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { if (usuario == null) vm.cargarUsuarioLocal() }
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Inicio", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Datos del usuario", fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                FilaDato("Usuario:", usuario?.usuario)
-                FilaDato("Identificación:", usuario?.identificacion)
-                FilaDato("Nombre:", usuario?.nombre)
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Text("Panel principal", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text("Tu sesión está activa.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(24.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Datos del usuario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                FilaDato("Nombre", usuario?.nombre)
+                FilaDato("Usuario", usuario?.usuario)
+                FilaDato("Identificación", usuario?.identificacion)
             }
         }
+        Spacer(Modifier.height(24.dp))
+        Text("Consultas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = irATablas, modifier = Modifier.fillMaxWidth()) { Text("Consultar tablas") }
         Spacer(Modifier.height(8.dp))
-        Button(onClick = irATablas, modifier = Modifier.fillMaxWidth()) { Text("Tablas") }
-        Button(onClick = irALocalidades, modifier = Modifier.fillMaxWidth()) { Text("Localidades") }
+        OutlinedButton(onClick = irALocalidades, modifier = Modifier.fillMaxWidth()) { Text("Consultar localidades") }
     }
 }
 
 @Composable
 private fun FilaDato(etiqueta: String, valor: String?) {
-    Text(text = "$etiqueta ${valor?.takeIf { it.isNotBlank() } ?: "-"}")
+    Column {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor?.takeIf(String::isNotBlank) ?: "No disponible", style = MaterialTheme.typography.bodyLarge)
+    }
 }

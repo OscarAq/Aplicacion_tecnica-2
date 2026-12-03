@@ -26,19 +26,32 @@ fun NavegacionApp() {
     val navController = rememberNavController()
     val vm: AppViewModel = viewModel()
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-        NavHost(navController, startDestination = Rutas.LOGIN, modifier = Modifier.padding(innerPadding)) {
+        NavHost(
+            navController = navController,
+            startDestination = Rutas.LOGIN,
+            modifier = Modifier.padding(innerPadding)
+        ) {
             composable(Rutas.LOGIN) {
-                LoginScreen(vm) {
+                LoginScreen(vm = vm) {
                     navController.navigate(Rutas.HOME) {
                         popUpTo(Rutas.LOGIN) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             }
             composable(Rutas.HOME) {
-                HomeScreen(vm, irATablas = { navController.navigate(Rutas.TABLAS) }, irALocalidades = { navController.navigate(Rutas.LOCALIDADES) })
+                HomeScreen(
+                    vm = vm,
+                    irATablas = { navController.navigate(Rutas.TABLAS) { launchSingleTop = true } },
+                    irALocalidades = { navController.navigate(Rutas.LOCALIDADES) { launchSingleTop = true } }
+                )
             }
-            composable(Rutas.TABLAS) { TablasScreen(vm) }
-            composable(Rutas.LOCALIDADES) { LocalidadesScreen(vm) }
+            composable(Rutas.TABLAS) {
+                TablasScreen(vm = vm, alVolver = { navController.popBackStack() })
+            }
+            composable(Rutas.LOCALIDADES) {
+                LocalidadesScreen(vm = vm, alVolver = { navController.popBackStack() })
+            }
         }
     }
 }

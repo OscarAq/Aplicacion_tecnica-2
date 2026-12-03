@@ -49,7 +49,9 @@ class AppRepository(context: Context) {
         }
     }
 
-    fun obtenerUsuarioLocal(): Usuario? = usuarioDao.obtener()
+    suspend fun obtenerUsuarioLocal(): Usuario? = withContext(Dispatchers.IO) {
+        usuarioDao.obtener()
+    }
 
     suspend fun sincronizarEsquema(): Resultado<List<TablaEsquema>> = withContext(Dispatchers.IO) {
         try {
